@@ -413,6 +413,7 @@ function playChromeArabicFallback(text) {
     const audio = new Audio();
     audio.referrerPolicy = "no-referrer";
     audio.volume = 1.0;
+    audio.onplaying = () => showToast(`🔊 شغال الآن: "${text}"`);
     audio.onerror = triggerFallback;
     audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(spoken)}&tl=ar&client=tw-ob`;
     currentAudio = audio;
@@ -421,7 +422,7 @@ function playChromeArabicFallback(text) {
     if (playPromise && typeof playPromise.catch === "function") {
       playPromise.catch(triggerFallback);
     }
-    showToast(`🔊 ينطق الآن: "${text}"`);
+    showToast(`⏳ جاري تشغيل الصوت: "${text}"`);
   } catch (_) {
     speakNativeSynthesis(spoken, text, null);
   }
