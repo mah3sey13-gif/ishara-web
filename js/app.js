@@ -403,11 +403,16 @@ function playChromeArabicFallback(text) {
     const triggerFallback = () => {
       if (fallbackTriggered) return;
       fallbackTriggered = true;
-      speakNativeSynthesis(spoken, text);
+      const voices = cachedVoices.length ? cachedVoices : (window.speechSynthesis ? window.speechSynthesis.getVoices() : []);
+      const arabicVoice =
+        voices.find((v) => v.lang.toLowerCase() === "ar-eg") ||
+        voices.find((v) => v.lang.toLowerCase().startsWith("ar"));
+      speakNativeSynthesis(spoken, text, arabicVoice || null);
     };
 
     const audio = new Audio();
     audio.referrerPolicy = "no-referrer";
+    audio.volume = 1.0;
     audio.onerror = triggerFallback;
     audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(spoken)}&tl=ar&client=tw-ob`;
     currentAudio = audio;
@@ -416,30 +421,17 @@ function playChromeArabicFallback(text) {
     if (playPromise && typeof playPromise.catch === "function") {
       playPromise.catch(triggerFallback);
     }
-    showToast(`🔊 ينطق الآن (Chrome Arabic): "${text}"`);
+    showToast(`🔊 ينطق الآن: "${text}"`);
   } catch (_) {
-    speakNativeSynthesis(spoken, text);
+    speakNativeSynthesis(spoken, text, null);
   }
 }
 
 function speakArabic(text, addToHistory = true) {
   if (addToHistory) addChatBubble("deaf", text);
-  if (!("speechSynthesis" in window)) {
-    playChromeArabicFallback(text);
-    return;
-  }
-
-  const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-  const arabicVoice =
-    voices.find((v) => v.lang.toLowerCase() === "ar-eg") ||
-    voices.find((v) => v.lang.toLowerCase().startsWith("ar"));
-
-  if (arabicVoice) {
-    speakNativeSynthesis(getSpokenText(text), text, arabicVoice);
-  } else {
-    // Chrome on Windows often lacks local Arabic SAPI5 voices -> use synchronous Arabic audio fallback
-    playChromeArabicFallback(text);
-  }
+  // Always use the reliable Arabic MP3 audio stream first (Windows SAPI5 voices in Chrome are often silent),
+  // with automatic fallback to window.speechSynthesis if offline.
+  playChromeArabicFallback(text);
 }
 
 document.querySelectorAll(".quick-btn").forEach((btn) => {
