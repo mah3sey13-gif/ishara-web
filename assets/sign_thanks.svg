@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 260" width="300" height="260">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="260" rx="20" fill="url(#bg)" stroke="#10B981" stroke-width="3"/>
+  
+      <circle cx="150" cy="76" r="27" fill="#FDE68A" stroke="#F59E0B" stroke-width="2.5"/>
+      <path d="M120 142 Q150 110 180 142 L188 200 L112 200 Z" fill="#065F46"/>
+      <g transform="translate(136, 98)">
+        <rect x="0" y="10" width="28" height="22" rx="7" fill="#FDE68A" stroke="#F59E0B" stroke-width="2"/>
+        <path d="M14 38 L14 62" stroke="#10B981" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M7 55 L14 64 L21 55" fill="none" stroke="#10B981" stroke-width="3.5" stroke-linecap="round"/>
+      </g>
+    
+  <rect x="20" y="205" width="260" height="42" rx="10" fill="#090E17" opacity="0.9"/>
+  <text x="150" y="227" text-anchor="middle" font-family="Segoe UI, Arial" font-size="16" font-weight="bold" fill="#10B981">شكراً جزيلاً</text>
+  <text x="150" y="242" text-anchor="middle" font-family="Segoe UI, Arial" font-size="10.5" fill="#94A3B8">حركة اليد من الذقن للأمام</text>
+</svg>

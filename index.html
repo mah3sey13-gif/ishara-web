@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إشارة (Ishara) — مترجم لغة الإشارة المصرية</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="brand">
+        <div class="brand-icon">🤟</div>
+        <div>
+          <span class="brand-name">إشارة (Ishara)</span>
+          <span class="brand-sub">مترجم لغة الإشارة المصرية</span>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="#translator">المترجم الفوري</a>
+        <a href="#movable-board">صور الإشارة</a>
+        <a href="#tts-reply">الرد الصوتي</a>
+        <a href="#sos-section" class="nav-sos">🚨 طوارئ SOS</a>
+      </nav>
+      <button id="theme-toggle-btn" class="theme-toggle-btn" title="تبديل الوضع الليلي والنهاري">☀️ الوضع الفاتح</button>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-text">
+        <span class="hero-badge">🔒 OWASP Secure • ESL Real-Time AI</span>
+        <h1>تواصل بدون حواجز مع <span>تطبيق إشارة</span></h1>
+        <p>أول منصة ويب وموبايل مصرية ثنائية الاتجاه للترجمة الفورية بين اللغة العربية المنطوقة ولغة الإشارة المصرية (ESL)، مع نظام طوارئ ذكي يعمل حتى بدون إنترنت.</p>
+        <div class="hero-actions">
+          <a href="#translator" class="btn btn-primary">🎤 ابدأ الترجمة الآن</a>
+          <a href="#movable-board" class="btn btn-outline">🖐️ لوحة الصور المتحركة</a>
+          <a href="#sos-section" class="btn btn-danger-outline">🚨 كروت الطوارئ</a>
+        </div>
+        <div class="hero-stats">
+          <div class="h-stat"><strong>ESL</strong><span>مخصص لمصر</span></div>
+          <div class="h-stat"><strong dir="ltr">2-Way</strong><span>تواصل بالاتجاهين</span></div>
+          <div class="h-stat"><strong>Offline</strong><span>طوارئ وقاموس</span></div>
+        </div>
+      </div>
+      <div class="hero-preview">
+        <img id="hero-sign-img" src="assets/sign_salam.svg" alt="إشارة السلام عليكم" />
+        <div class="hero-caption">ترجمة فورية: السلام عليكم</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: Speech-to-Sign Translator -->
+  <section id="translator" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>🎤 المترجم الفوري (صوت / نص ← لغة الإشارة)</h2>
+        <p>تكلم بالعربية أو اكتب أي جملة (حتى لو اسم شخص) ليقوم محرك الـ NLP بترتيبها وعرض إشاراتها أو تهجئتها حرفاً بحرف.</p>
+      </div>
+
+      <div class="translator-grid">
+        <div class="card">
+          <div class="card-title">1. إدخال الصوت أو النص</div>
+          <div class="mic-controls">
+            <button id="mic-btn" class="mic-circle" title="اضغط للتحدث">🎤</button>
+            <span id="mic-status" class="muted">اضغط على الميكروفون وتكلم، أو اكتب جملتك تحت</span>
+          </div>
+
+          <div class="text-translate-row">
+            <input id="custom-sign-input" type="text" placeholder="اكتب جملة أو اسم (مثلاً: محمود في المستشفى)..." />
+            <button id="translate-text-btn" class="btn btn-primary btn-sm">ترجم</button>
+          </div>
+
+          <div class="demo-phrases">
+            <button class="chip-btn" data-phrase="أنا عايز أروح المستشفى دلوقتي">"أنا عايز أروح المستشفى دلوقتي"</button>
+            <button class="chip-btn" data-phrase="السلام عليكم محتاج مساعدة في الصيدلية">"السلام عليكم محتاج مساعدة في الصيدلية"</button>
+            <button class="chip-btn" data-phrase="محمود محتاج شرطة">"محمود محتاج شرطة" (تهجئة)</button>
+          </div>
+
+          <div class="nlp-output">
+            <div class="muted-sm">النص المستلم (STT / Text):</div>
+            <div id="stt-result" class="stt-box">"أنا عايز أروح المستشفى دلوقتي"</div>
+            <div class="muted-sm">ترتيب لغة الإشارة المصرية (NLP Queue):</div>
+            <div id="nlp-queue" class="nlp-tags"></div>
+          </div>
+        </div>
+
+        <div class="card player-card">
+          <div class="card-title">2. شاشة عرض الإشارة المتتابعة</div>
+          <div class="sign-stage" id="sign-stage">
+            <img id="active-sign-img" src="assets/sign_hospital.svg" alt="الإشارة الحالية" />
+            <div id="fingerspell-box" class="fingerspell-box" style="display:none;">
+              <div class="fs-label">تهجئة حرفية (Fingerspelling)</div>
+              <div id="fs-letter" class="fs-letter">م</div>
+              <div id="fs-word" class="fs-word">كلمة: محمود</div>
+            </div>
+            <div id="active-sign-label" class="stage-label">مستشفى</div>
+          </div>
+          <div class="player-controls">
+            <button id="play-queue-btn" class="btn btn-primary btn-sm">▶ تشغيل التسلسل</button>
+            <button id="slow-mode-btn" class="btn btn-outline btn-sm">🐢 بطيء (0.5x)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Movable / Draggable Sign Images Board -->
+  <section id="movable-board" class="section section-alt">
+    <div class="container">
+      <div class="section-header">
+        <h2>🖐️ لوحة صور الإشارة التفاعلية (اسحب وحرّك الصور)</h2>
+        <p>اسحب أي صورة بالماوس ورتّبها كما تحب، أو اضغط على أي صورة لسماع نطقها صوتياً، أو جرّب التحريك التلقائي.</p>
+      </div>
+
+      <div class="board-toolbar">
+        <button id="animate-cards-btn" class="btn btn-primary btn-sm">✨ تحريك تلقائي للصور</button>
+        <button id="reset-board-btn" class="btn btn-outline btn-sm">🔄 إعادة ترتيب اللوحة</button>
+      </div>
+
+      <div id="drag-board" class="drag-board">
+        <div class="movable-sign" data-word="السلام عليكم" style="top: 24px; right: 24px;">
+          <img src="assets/sign_salam.svg" alt="السلام عليكم" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="مستشفى" style="top: 24px; right: 235px;">
+          <img src="assets/sign_hospital.svg" alt="مستشفى" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="صيدلية" style="top: 24px; right: 446px;">
+          <img src="assets/sign_pharmacy.svg" alt="صيدلية" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="شكراً جزيلاً" style="top: 24px; right: 657px;">
+          <img src="assets/sign_thanks.svg" alt="شكراً جزيلاً" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="محتاج مساعدة" style="top: 255px; right: 130px;">
+          <img src="assets/sign_help.svg" alt="محتاج مساعدة" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="شرطة ونجدة" style="top: 255px; right: 345px;">
+          <img src="assets/sign_police.svg" alt="شرطة" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Two-Way TTS Reply -->
+  <section id="tts-reply" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>🔊 الرد الصوتي للأصم (Two-Way TTS)</h2>
+        <p>اختر كارتاً جاهزاً أو اكتب أي جملة عربية ليقوم المتصفح بنطقها صوتياً وحفظها في سجل المحادثة.</p>
+      </div>
+      <div class="tts-layout">
+        <div class="tts-box card">
+          <div class="quick-cards">
+            <button class="quick-btn" data-tts="أنا أصم، من فضلك تكلم ببطء">🧏 أنا أصم، اتكلم ببطء</button>
+            <button class="quick-btn" data-tts="محتاج مساعدة ضروري">🆘 محتاج مساعدة</button>
+            <button class="quick-btn" data-tts="فين أقرب صيدلية من هنا؟">💊 فين أقرب صيدلية؟</button>
+            <button class="quick-btn" data-tts="شكراً جزيلاً لحضرتك">🤝 شكراً جزيلاً</button>
+          </div>
+          <div class="tts-input-row">
+            <input id="tts-input" type="text" value="أنا أصم، من فضلك تكلم ببطء" placeholder="اكتب جملتك هنا..." />
+            <button id="tts-speak-btn" class="btn btn-success">🔊 نطق الجملة (TTS)</button>
+          </div>
+        </div>
+
+        <div class="card history-card">
+          <div class="card-title">💬 سجل المحادثة المباشر</div>
+          <div id="chat-history-list" class="chat-history-list">
+            <div class="chat-bubble hearing">🗣️ السامع: أنا عايز أروح المستشفى دلوقتي</div>
+            <div class="chat-bubble deaf">🤟 الأصم: أنا أصم، من فضلك تكلم ببطء</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Emergency SOS + 4 Critical Cards -->
+  <section id="sos-section" class="section section-alt">
+    <div class="container">
+      <div class="sos-panel">
+        <div class="sos-info">
+          <h2>🚨 نظام الطوارئ والاستغاثة (SOS + GPS)</h2>
+          <p>بضغطة واحدة يتم تحديد موقعك الجغرافي (GPS) وتجهيز رسالة استغاثة لجهات الطوارئ، أو اختر كارت موقف حرج لعرضه ونطقه فوراً.</p>
+          <div id="gps-output" class="gps-pill">📍 الموقع: جاهز للتحديد عند الضغط</div>
+        </div>
+        <button id="main-sos-btn" class="sos-big-btn">SOS<br><small>استغاثة</small></button>
+      </div>
+
+      <div class="sos-cards-grid">
+        <div class="sos-card hosp" data-msg="أنا تعبان وعندي ألم شديد، محتاج دكتور أو مستشفى فوراً!">
+          <div class="sos-c-icon">🏥</div>
+          <div class="sos-c-title">مستشفى / طبي</div>
+          <div class="sos-c-desc">"عندي ألم شديد، محتاج دكتور"</div>
+        </div>
+        <div class="sos-card pharm" data-msg="من فضلك محتاج الدواء ده، هل يوجد بديل؟">
+          <div class="sos-c-icon">💊</div>
+          <div class="sos-c-title">صيدلية / دواء</div>
+          <div class="sos-c-desc">"محتاج الدواء ده / عندي حساسية"</div>
+        </div>
+        <div class="sos-card trans" data-msg="من فضلك عايز أروح العنوان ده، فين أقرب مترو؟">
+          <div class="sos-c-icon">🚌</div>
+          <div class="sos-c-title">مواصلات</div>
+          <div class="sos-c-desc">"عايز أروح العنوان ده"</div>
+        </div>
+        <div class="sos-card police" data-msg="محتاج نجدة شرطة فوراً! ساعدوني">
+          <div class="sos-c-icon">🚔</div>
+          <div class="sos-c-title">شرطة / نجدة</div>
+          <div class="sos-c-desc">"محتاج نجدة / في حالة خطر"</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Full-Screen Emergency Display Modal -->
+  <div id="sos-modal" class="sos-modal" style="display:none;">
+    <div class="sos-modal-box">
+      <div class="sos-modal-badge">🚨 رسالة طوارئ واضحة</div>
+      <div id="sos-modal-text" class="sos-modal-text"></div>
+      <button id="close-sos-modal" class="btn btn-primary">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>تطبيق إشارة (Ishara) — مشروع التخرج • مترجم لغة الإشارة المصرية ثنائي الاتجاه</p>
+    </div>
+  </footer>
+
+  <!-- Floating Action Button (زر التعويم - FAB) -->
+  <div class="fab-container" id="fab-container">
+    <div class="fab-menu" id="fab-menu">
+      <button class="fab-item fab-sos" id="fab-sos-btn" title="استغاثة سريعة">🚨 استغاثة SOS</button>
+      <button class="fab-item fab-tts" id="fab-tts-btn" title="نطق سريع">🔊 نطق سريع</button>
+      <button class="fab-item fab-theme" id="fab-theme-btn" title="تبديل المظهر">☀️ تبديل المظهر</button>
+      <button class="fab-item fab-top" id="fab-top-btn" title="أعلى الصفحة">⬆️ للأعلى</button>
+    </div>
+    <button class="fab-main" id="fab-toggle" aria-label="زر الإجراءات السريعة">⚡</button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

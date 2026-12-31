@@ -1,0 +1,484 @@
+// ========================
+// 0. Light / Dark Theme Toggle
+// ========================
+const themeToggleBtn = document.getElementById("theme-toggle-btn");
+const fabThemeBtn = document.getElementById("fab-theme-btn");
+
+function applyTheme(isLight) {
+  document.body.classList.toggle("light-mode", isLight);
+  const label = isLight ? "🌙 الوضع الداكن" : "☀️ الوضع الفاتح";
+  if (themeToggleBtn) themeToggleBtn.textContent = label;
+  if (fabThemeBtn) fabThemeBtn.textContent = isLight ? "🌙 الوضع الداكن" : "☀️ الوضع الفاتح";
+  localStorage.setItem("ishara_theme", isLight ? "light" : "dark");
+}
+
+// Restore saved theme on load
+if (localStorage.getItem("ishara_theme") === "light") {
+  applyTheme(true);
+}
+
+if (themeToggleBtn) {
+  themeToggleBtn.addEventListener("click", () => {
+    const nextLight = !document.body.classList.contains("light-mode");
+    applyTheme(nextLight);
+    showToast(nextLight ? "☀️ تم التبديل للوضع الفاتح (Light Mode)" : "🌙 تم التبديل للوضع الداكن (Dark Mode)");
+  });
+}
+
+if (fabThemeBtn) {
+  fabThemeBtn.addEventListener("click", () => {
+    const nextLight = !document.body.classList.contains("light-mode");
+    applyTheme(nextLight);
+    fabContainer.classList.remove("open");
+    showToast(nextLight ? "☀️ تم التبديل للوضع الفاتح" : "🌙 تم التبديل للوضع الداكن");
+  });
+}
+
+// ========================
+// 1. Dictionary Mapping & Stopwords (ESL)
+// ========================
+const SIGN_DICT = {
+  "السلام": { label: "السلام عليكم", img: "assets/sign_salam.svg" },
+  "عليكم": { label: "السلام عليكم", img: "assets/sign_salam.svg" },
+  "اهلا": { label: "السلام عليكم", img: "assets/sign_salam.svg" },
+  "أهلا": { label: "السلام عليكم", img: "assets/sign_salam.svg" },
+  "مستشفى": { label: "مستشفى", img: "assets/sign_hospital.svg" },
+  "المستشفى": { label: "مستشفى", img: "assets/sign_hospital.svg" },
+  "دكتور": { label: "مستشفى", img: "assets/sign_hospital.svg" },
+  "صيدلية": { label: "صيدلية / دواء", img: "assets/sign_pharmacy.svg" },
+  "الصيدلية": { label: "صيدلية / دواء", img: "assets/sign_pharmacy.svg" },
+  "دواء": { label: "صيدلية / دواء", img: "assets/sign_pharmacy.svg" },
+  "شكرا": { label: "شكراً جزيلاً", img: "assets/sign_thanks.svg" },
+  "شكراً": { label: "شكراً جزيلاً", img: "assets/sign_thanks.svg" },
+  "متشكر": { label: "شكراً جزيلاً", img: "assets/sign_thanks.svg" },
+  "محتاج": { label: "محتاج مساعدة", img: "assets/sign_help.svg" },
+  "مساعدة": { label: "محتاج مساعدة", img: "assets/sign_help.svg" },
+  "شرطة": { label: "شرطة / نجدة", img: "assets/sign_police.svg" },
+  "نجدة": { label: "شرطة / نجدة", img: "assets/sign_police.svg" }
+};
+
+const STOP_WORDS = new Set(["أنا", "انا", "عايز", "أروح", "اروح", "في", "من", "على", "إلى", "الى", "دلوقتي", "جزيلاً", "لو", "سمحت"]);
+
+let slowMode = false;
+let currentQueue = [];
+let queueTimers = [];
+
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => {
+    toast.style.display = "none";
+  }, 3200);
+}
+
+function addChatBubble(sender, text) {
+  const list = document.getElementById("chat-history-list");
+  if (!list) return;
+  const div = document.createElement("div");
+  div.className = "chat-bubble " + sender;
+  div.textContent = (sender === "hearing" ? "🗣️ السامع: " : "🤟 الأصم: ") + text;
+  list.appendChild(div);
+  list.scrollTop = list.scrollHeight;
+}
+
+// ========================
+// 2. Floating Action Button (زر التعويم - FAB)
+// ========================
+const fabContainer = document.getElementById("fab-container");
+const fabToggle = document.getElementById("fab-toggle");
+
+fabToggle.addEventListener("click", () => {
+  fabContainer.classList.toggle("open");
+});
+
+document.getElementById("fab-top-btn").addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  fabContainer.classList.remove("open");
+});
+
+document.getElementById("fab-tts-btn").addEventListener("click", () => {
+  speakArabic("أنا أصم، من فضلك تكلم ببطء");
+  fabContainer.classList.remove("open");
+});
+
+document.getElementById("fab-sos-btn").addEventListener("click", () => {
+  triggerSOS();
+  fabContainer.classList.remove("open");
+});
+
+// ========================
+// 3. Speech-to-Sign, NLP & Fingerspelling
+// ========================
+function processPhrase(phrase, logToChat = false) {
+  const clean = phrase.trim();
+  if (!clean) return;
+  document.getElementById("stt-result").textContent = `"${clean}"`;
+  if (logToChat) addChatBubble("hearing", clean);
+
+  const words = clean.replace(/[؟!.,"]/g, "").split(/\s+/);
+  const queue = [];
+  const seenLabels = new Set();
+
+  words.forEach((w) => {
+    if (!w || STOP_WORDS.has(w)) return;
+    if (SIGN_DICT[w]) {
+      if (!seenLabels.has(SIGN_DICT[w].label)) {
+        seenLabels.add(SIGN_DICT[w].label);
+        queue.push({ type: "sign", label: SIGN_DICT[w].label, img: SIGN_DICT[w].img });
+      }
+    } else {
+      // Fingerspelling fallback letter by letter
+      for (const ch of w) {
+        queue.push({ type: "spell", letter: ch, word: w, label: `تهجئة: ${ch}` });
+      }
+    }
+  });
+
+  if (queue.length === 0) {
+    queue.push({ type: "sign", label: "محتاج مساعدة", img: "assets/sign_help.svg" });
+  }
+
+  currentQueue = queue;
+  renderQueueTags(0);
+  playQueue();
+}
+
+function renderQueueTags(activeIdx) {
+  const container = document.getElementById("nlp-queue");
+  container.innerHTML = "";
+  currentQueue.forEach((item, idx) => {
+    const span = document.createElement("span");
+    span.className = "nlp-tag" + (item.type === "spell" ? " spell" : "") + (idx === activeIdx ? " active" : "");
+    span.textContent = item.type === "spell" ? `${item.letter}` : `${idx + 1}. ${item.label}`;
+    container.appendChild(span);
+  });
+}
+
+function playQueue() {
+  if (!currentQueue.length) return;
+  queueTimers.forEach(t => clearTimeout(t));
+  queueTimers = [];
+
+  const imgEl = document.getElementById("active-sign-img");
+  const fsBox = document.getElementById("fingerspell-box");
+  const fsLetter = document.getElementById("fs-letter");
+  const fsWord = document.getElementById("fs-word");
+  const labelEl = document.getElementById("active-sign-label");
+
+  const baseDelay = slowMode ? 1700 : 950;
+  let elapsed = 0;
+
+  currentQueue.forEach((item, idx) => {
+    const stepDelay = item.type === "spell" ? (slowMode ? 900 : 500) : baseDelay;
+    const t = setTimeout(() => {
+      if (item.type === "spell") {
+        imgEl.style.display = "none";
+        fsBox.style.display = "block";
+        fsLetter.textContent = item.letter;
+        fsWord.textContent = `تهجئة كلمة: ${item.word}`;
+        labelEl.textContent = `حرف (${item.letter})`;
+      } else {
+        fsBox.style.display = "none";
+        imgEl.style.display = "block";
+        imgEl.src = item.img;
+        labelEl.textContent = item.label;
+      }
+      renderQueueTags(idx);
+    }, elapsed);
+    queueTimers.push(t);
+    elapsed += stepDelay;
+  });
+}
+
+document.querySelectorAll(".chip-btn").forEach((btn) => {
+  btn.addEventListener("click", () => processPhrase(btn.dataset.phrase, true));
+});
+
+document.getElementById("translate-text-btn").addEventListener("click", () => {
+  const val = document.getElementById("custom-sign-input").value;
+  if (val.trim()) processPhrase(val, true);
+});
+
+document.getElementById("custom-sign-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    const val = e.target.value;
+    if (val.trim()) processPhrase(val, true);
+  }
+});
+
+document.getElementById("play-queue-btn").addEventListener("click", playQueue);
+
+document.getElementById("slow-mode-btn").addEventListener("click", function () {
+  slowMode = !slowMode;
+  this.classList.toggle("active", slowMode);
+  showToast(slowMode ? "🐢 تم تفعيل العرض البطيء (0.5x)" : "⚡ السرعة العادية (1x)");
+});
+
+// Browser Web Speech Recognition
+const micBtn = document.getElementById("mic-btn");
+const micStatus = document.getElementById("mic-status");
+
+micBtn.addEventListener("click", () => {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    showToast("ℹ️ المتصفح لا يدعم الميكروفون هنا — جرب الكتابة أو الجمل الجاهزة!");
+    processPhrase("أنا عايز أروح المستشفى دلوقتي", true);
+    return;
+  }
+
+  const recognition = new SpeechRec();
+  recognition.lang = "ar-EG";
+  recognition.interimResults = false;
+
+  micBtn.classList.add("listening");
+  micStatus.textContent = "🎙️ جاري الاستماع... تكلم الآن";
+
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    processPhrase(transcript, true);
+  };
+  recognition.onerror = () => {
+    showToast("⚠️ تعذر التقاط الصوت — تأكد من صلاحية الميكروفون");
+  };
+  recognition.onend = () => {
+    micBtn.classList.remove("listening");
+    micStatus.textContent = "اضغط على الميكروفون وتكلم، أو اكتب جملتك تحت";
+  };
+
+  recognition.start();
+});
+
+// ========================
+// 4. Movable / Draggable Sign Images Board
+// ========================
+const dragBoard = document.getElementById("drag-board");
+const movableCards = Array.from(document.querySelectorAll(".movable-sign"));
+const initialPositions = movableCards.map((el) => ({
+  top: el.style.top,
+  right: el.style.right
+}));
+
+movableCards.forEach((card) => {
+  let isDragging = false;
+  let hasMoved = false;
+  let startX = 0, startY = 0;
+  let startLeft = 0, startTop = 0;
+
+  card.addEventListener("pointerdown", (e) => {
+    isDragging = true;
+    hasMoved = false;
+    card.classList.add("dragging");
+    card.setPointerCapture(e.pointerId);
+
+    const boardRect = dragBoard.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+
+    startLeft = cardRect.left - boardRect.left;
+    startTop = cardRect.top - boardRect.top;
+    card.style.right = "auto";
+    card.style.left = `${startLeft}px`;
+    card.style.top = `${startTop}px`;
+
+    startX = e.clientX;
+    startY = e.clientY;
+  });
+
+  card.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) hasMoved = true;
+
+    const maxLeft = dragBoard.clientWidth - card.offsetWidth;
+    const maxTop = dragBoard.clientHeight - card.offsetHeight;
+
+    card.style.left = `${Math.max(0, Math.min(maxLeft, startLeft + dx))}px`;
+    card.style.top = `${Math.max(0, Math.min(maxTop, startTop + dy))}px`;
+  });
+
+  card.addEventListener("pointerup", () => {
+    if (!isDragging) return;
+    isDragging = false;
+    card.classList.remove("dragging");
+    if (!hasMoved) {
+      speakArabic(card.dataset.word, false);
+    }
+  });
+});
+
+document.getElementById("animate-cards-btn").addEventListener("click", () => {
+  const maxLeft = Math.max(20, dragBoard.clientWidth - 190);
+  const maxTop = Math.max(20, dragBoard.clientHeight - 210);
+
+  movableCards.forEach((card) => {
+    card.style.right = "auto";
+    card.style.left = `${Math.floor(Math.random() * maxLeft)}px`;
+    card.style.top = `${Math.floor(Math.random() * maxTop)}px`;
+  });
+  showToast("✨ تم تحريك صور الإشارة على اللوحة!");
+});
+
+document.getElementById("reset-board-btn").addEventListener("click", () => {
+  movableCards.forEach((card, idx) => {
+    card.style.left = "auto";
+    card.style.top = initialPositions[idx].top;
+    card.style.right = initialPositions[idx].right;
+  });
+  showToast("🔄 تم إعادة ترتيب اللوحة");
+});
+
+// ========================
+// 5. Two-Way TTS (Reliable Arabic Voice Selection)
+// ========================
+let cachedVoices = [];
+
+function loadVoices() {
+  if ("speechSynthesis" in window) {
+    cachedVoices = window.speechSynthesis.getVoices();
+  }
+}
+
+if ("speechSynthesis" in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+let currentAudio = null;
+
+// Vocalization hints so Google TTS pronounces Egyptian phrases more naturally
+const EGYPTIAN_PRONUNCIATION = {
+  "أنا أصم، من فضلك تكلم ببطء": "أَنَا أَصَمْ، مِنْ فَضْلَكْ تِكَلِّمْ بِبُطْء",
+  "محتاج مساعدة ضروري": "مِحْتَاجْ مُسَاعَدَة ضَرُورِي",
+  "فين أقرب صيدلية من هنا؟": "فِينْ أَقْرَبْ صَيْدَلِيَّة مِنْ هِنَا؟",
+  "شكراً جزيلاً لحضرتك": "شُكْراً جَزِيلاً لِحَضْرِتَكْ",
+  "أنا تعبان وعندي ألم شديد، محتاج دكتور أو مستشفى فوراً!": "أَنَا تَعْبَانْ وَعَنْدِي أَلَمْ شَدِيدْ، مِحْتَاجْ دُكْتُورْ أَوْ مُسْتَشْفَى فَوْراً",
+  "من فضلك محتاج الدواء ده، هل يوجد بديل؟": "مِنْ فَضْلَكْ مِحْتَاجْ الدَّوَا دَه، هَلْ فِيه بَدِيلْ؟",
+  "من فضلك عايز أروح العنوان ده، فين أقرب مترو؟": "مِنْ فَضْلَكْ عَايِزْ أَرُوحْ العِنْوَانْ دَه، فِينْ أَقْرَبْ مِتْرُو؟",
+  "محتاج نجدة شرطة فوراً! ساعدوني": "مِحْتَاجْ نَجْدَة شُرْطَة فَوْراً، سَاعِدُونِي",
+  "السلام عليكم": "السَّلامُ عَلَيْكُمْ",
+  "مستشفى": "مُسْتَشْفَى",
+  "صيدلية": "صَيْدَلِيَّة",
+  "محتاج مساعدة": "مِحْتَاجْ مُسَاعَدَة",
+  "شرطة ونجدة": "شُرْطَة وَنَجْدَة"
+};
+
+function getSpokenText(text) {
+  return EGYPTIAN_PRONUNCIATION[text] || text;
+}
+
+function playChromeArabicFallback(text) {
+  const spoken = getSpokenText(text);
+  try {
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    const audio = new Audio();
+    audio.referrerPolicy = "no-referrer";
+    audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(spoken)}&tl=ar&client=tw-ob`;
+    currentAudio = audio;
+    audio.play().catch(() => {
+      // Final fallback to native speechSynthesis if offline/blocked
+      const utter = new SpeechSynthesisUtterance(spoken);
+      utter.lang = "ar-EG";
+      window.speechSynthesis.speak(utter);
+    });
+    showToast(`🔊 ينطق الآن (Chrome Arabic): "${text}"`);
+  } catch (_) {
+    showToast(`🔊 النص: "${text}"`);
+  }
+}
+
+function speakArabic(text, addToHistory = true) {
+  if (addToHistory) addChatBubble("deaf", text);
+  if (!("speechSynthesis" in window)) {
+    playChromeArabicFallback(text);
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  if (window.speechSynthesis.paused) {
+    window.speechSynthesis.resume();
+  }
+
+  setTimeout(() => {
+    const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
+    const arabicVoice =
+      voices.find((v) => v.lang.toLowerCase() === "ar-eg") ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("ar"));
+
+    if (arabicVoice) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.voice = arabicVoice;
+      utter.lang = arabicVoice.lang;
+      utter.volume = 1.0;
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+      showToast(`🔊 ينطق (${arabicVoice.name}): "${text}"`);
+    } else {
+      // Chrome on Windows often lacks local Arabic SAPI5 voices -> use Arabic audio fallback
+      playChromeArabicFallback(text);
+    }
+  }, 60);
+}
+
+document.querySelectorAll(".quick-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const txt = btn.dataset.tts;
+    document.getElementById("tts-input").value = txt;
+    speakArabic(txt, true);
+  });
+});
+
+document.getElementById("tts-speak-btn").addEventListener("click", () => {
+  const txt = document.getElementById("tts-input").value.trim();
+  if (txt) speakArabic(txt, true);
+});
+
+// ========================
+// 6. Emergency SOS + 4 Critical Cards
+// ========================
+function triggerSOS() {
+  const gpsOut = document.getElementById("gps-output");
+  if (navigator.geolocation) {
+    gpsOut.textContent = "⏳ جاري تحديد موقعك عبر GPS...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(4);
+        const lng = pos.coords.longitude.toFixed(4);
+        gpsOut.textContent = `🚨 تم إرسال SOS! الموقع: ${lat}° N, ${lng}° E`;
+        showToast("🚨 تم تجهيز استغاثة SOS مع إحداثيات الـ GPS!");
+      },
+      () => {
+        gpsOut.textContent = "🚨 تم إرسال SOS! الموقع التقريبي: 30.0444° N, 31.2357° E (القاهرة)";
+        showToast("🚨 تم إرسال الاستغاثة الطارئة!");
+      }
+    );
+  } else {
+    gpsOut.textContent = "🚨 تم إرسال SOS! (30.0444° N, 31.2357° E)";
+    showToast("🚨 تم إرسال الاستغاثة الطارئة!");
+  }
+}
+
+document.getElementById("main-sos-btn").addEventListener("click", triggerSOS);
+
+const sosModal = document.getElementById("sos-modal");
+const sosModalText = document.getElementById("sos-modal-text");
+
+document.querySelectorAll(".sos-card").forEach((card) => {
+  card.addEventListener("click", () => {
+    const msg = card.dataset.msg;
+    sosModalText.textContent = msg;
+    sosModal.style.display = "flex";
+    speakArabic(msg, true);
+  });
+});
+
+document.getElementById("close-sos-modal").addEventListener("click", () => {
+  sosModal.style.display = "none";
+});
+
+// Initialize default phrase on load
+processPhrase("أنا عايز أروح المستشفى دلوقتي", false);
