@@ -1,10 +1,11 @@
-﻿* {
+* {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
 :root {
+  color-scheme: dark;
   --bg: #090E17;
   --bg-alt: #0D1527;
   --card: #1E293B;
@@ -24,6 +25,7 @@
 }
 
 body.light-mode {
+  color-scheme: light;
   --bg: #F8FAFC;
   --bg-alt: #EEF2F6;
   --card: #FFFFFF;
@@ -44,11 +46,12 @@ body.light-mode {
 
 html {
   scroll-behavior: smooth;
+  background-color: var(--bg);
 }
 
 body {
   font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--white);
   direction: rtl;
   line-height: 1.65;

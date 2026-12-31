@@ -368,6 +368,30 @@ function getSpokenText(text) {
   return EGYPTIAN_PRONUNCIATION[text] || text;
 }
 
+function speakNativeSynthesis(spoken, displayLabel, preferredVoice = null) {
+  if (!("speechSynthesis" in window)) {
+    showToast(`🔊 النص: "${displayLabel}"`);
+    return;
+  }
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+    window.speechSynthesis.cancel();
+  }
+  if (window.speechSynthesis.paused) {
+    window.speechSynthesis.resume();
+  }
+  const utter = new SpeechSynthesisUtterance(spoken);
+  if (preferredVoice) {
+    utter.voice = preferredVoice;
+    utter.lang = preferredVoice.lang;
+  } else {
+    utter.lang = "ar-EG";
+  }
+  utter.volume = 1.0;
+  utter.rate = 0.95;
+  window.speechSynthesis.speak(utter);
+  showToast(`🔊 ينطق الآن: "${displayLabel}"`);
+}
+
 function playChromeArabicFallback(text) {
   const spoken = getSpokenText(text);
   try {
@@ -375,19 +399,26 @@ function playChromeArabicFallback(text) {
       currentAudio.pause();
       currentAudio = null;
     }
+    let fallbackTriggered = false;
+    const triggerFallback = () => {
+      if (fallbackTriggered) return;
+      fallbackTriggered = true;
+      speakNativeSynthesis(spoken, text);
+    };
+
     const audio = new Audio();
     audio.referrerPolicy = "no-referrer";
+    audio.onerror = triggerFallback;
     audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(spoken)}&tl=ar&client=tw-ob`;
     currentAudio = audio;
-    audio.play().catch(() => {
-      // Final fallback to native speechSynthesis if offline/blocked
-      const utter = new SpeechSynthesisUtterance(spoken);
-      utter.lang = "ar-EG";
-      window.speechSynthesis.speak(utter);
-    });
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(triggerFallback);
+    }
     showToast(`🔊 ينطق الآن (Chrome Arabic): "${text}"`);
   } catch (_) {
-    showToast(`🔊 النص: "${text}"`);
+    speakNativeSynthesis(spoken, text);
   }
 }
 
@@ -398,30 +429,17 @@ function speakArabic(text, addToHistory = true) {
     return;
   }
 
-  window.speechSynthesis.cancel();
-  if (window.speechSynthesis.paused) {
-    window.speechSynthesis.resume();
+  const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
+  const arabicVoice =
+    voices.find((v) => v.lang.toLowerCase() === "ar-eg") ||
+    voices.find((v) => v.lang.toLowerCase().startsWith("ar"));
+
+  if (arabicVoice) {
+    speakNativeSynthesis(getSpokenText(text), text, arabicVoice);
+  } else {
+    // Chrome on Windows often lacks local Arabic SAPI5 voices -> use synchronous Arabic audio fallback
+    playChromeArabicFallback(text);
   }
-
-  setTimeout(() => {
-    const voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-    const arabicVoice =
-      voices.find((v) => v.lang.toLowerCase() === "ar-eg") ||
-      voices.find((v) => v.lang.toLowerCase().startsWith("ar"));
-
-    if (arabicVoice) {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.voice = arabicVoice;
-      utter.lang = arabicVoice.lang;
-      utter.volume = 1.0;
-      utter.rate = 0.95;
-      window.speechSynthesis.speak(utter);
-      showToast(`🔊 ينطق (${arabicVoice.name}): "${text}"`);
-    } else {
-      // Chrome on Windows often lacks local Arabic SAPI5 voices -> use Arabic audio fallback
-      playChromeArabicFallback(text);
-    }
-  }, 60);
 }
 
 document.querySelectorAll(".quick-btn").forEach((btn) => {
