@@ -54,7 +54,20 @@ const SIGN_DICT = {
   "محتاج": { label: "محتاج مساعدة", img: "assets/sign_help.svg" },
   "مساعدة": { label: "محتاج مساعدة", img: "assets/sign_help.svg" },
   "شرطة": { label: "شرطة / نجدة", img: "assets/sign_police.svg" },
-  "نجدة": { label: "شرطة / نجدة", img: "assets/sign_police.svg" }
+  "نجدة": { label: "شرطة / نجدة", img: "assets/sign_police.svg" },
+  "البيت": { label: "البيت", img: "assets/sign_home.svg" },
+  "بيت": { label: "البيت", img: "assets/sign_home.svg" },
+  "الجامعة": { label: "الجامعة", img: "assets/sign_university.svg" },
+  "جامعة": { label: "الجامعة", img: "assets/sign_university.svg" },
+  "ميه": { label: "عاوز أشرب ميه", img: "assets/sign_water.svg" },
+  "ماء": { label: "عاوز أشرب ميه", img: "assets/sign_water.svg" },
+  "أشرب": { label: "عاوز أشرب ميه", img: "assets/sign_water.svg" },
+  "أكل": { label: "عاوز أكل", img: "assets/sign_food.svg" },
+  "اكل": { label: "عاوز أكل", img: "assets/sign_food.svg" },
+  "تمام": { label: "تمام موافق", img: "assets/sign_ok.svg" },
+  "موافق": { label: "تمام موافق", img: "assets/sign_ok.svg" },
+  "بطاقة": { label: "البطاقة الشخصية", img: "assets/sign_id.svg" },
+  "البطاقة": { label: "البطاقة الشخصية", img: "assets/sign_id.svg" }
 };
 
 const STOP_WORDS = new Set(["أنا", "انا", "عايز", "أروح", "اروح", "في", "من", "على", "إلى", "الى", "دلوقتي", "جزيلاً", "لو", "سمحت"]);
@@ -349,19 +362,25 @@ let currentAudio = null;
 
 // Pre-generated real Egyptian Arabic (ar-EG-SalmaNeural) MP3 files for all fixed cards
 const EGYPTIAN_AUDIO_FILES = {
-  "أنا أصم، من فضلك تكلم ببطء": "assets/audio/q1.mp3",
-  "محتاج مساعدة ضروري": "assets/audio/q2.mp3",
-  "فين أقرب صيدلية من هنا؟": "assets/audio/q3.mp3",
-  "شكراً جزيلاً لحضرتك": "assets/audio/q4.mp3",
-  "أنا تعبان وعندي ألم شديد، محتاج دكتور أو مستشفى فوراً!": "assets/audio/sos_hospital.mp3",
-  "من فضلك محتاج الدواء ده، هل يوجد بديل؟": "assets/audio/sos_pharmacy.mp3",
-  "من فضلك عايز أروح العنوان ده، فين أقرب مترو؟": "assets/audio/sos_transport.mp3",
-  "محتاج نجدة شرطة فوراً! ساعدوني": "assets/audio/sos_police.mp3",
-  "السلام عليكم": "assets/audio/card_salam.mp3",
-  "مستشفى": "assets/audio/card_hospital.mp3",
-  "صيدلية": "assets/audio/card_pharmacy.mp3",
-  "محتاج مساعدة": "assets/audio/card_help.mp3",
-  "شرطة ونجدة": "assets/audio/card_police.mp3"
+  "أنا أصم، من فضلك تكلم ببطء": "audio/q1.mp3",
+  "محتاج مساعدة ضروري": "audio/q2.mp3",
+  "فين أقرب صيدلية من هنا؟": "audio/q3.mp3",
+  "شكراً جزيلاً لحضرتك": "audio/q4.mp3",
+  "أنا تعبان وعندي ألم شديد، محتاج دكتور أو مستشفى فوراً!": "audio/sos_hospital.mp3",
+  "من فضلك محتاج الدواء ده، هل يوجد بديل؟": "audio/sos_pharmacy.mp3",
+  "من فضلك عايز أروح العنوان ده، فين أقرب مترو؟": "audio/sos_transport.mp3",
+  "محتاج نجدة شرطة فوراً! ساعدوني": "audio/sos_police.mp3",
+  "السلام عليكم": "audio/card_salam.mp3",
+  "مستشفى": "audio/card_hospital.mp3",
+  "صيدلية": "audio/card_pharmacy.mp3",
+  "محتاج مساعدة": "audio/card_help.mp3",
+  "شرطة ونجدة": "audio/card_police.mp3",
+  "البيت": "audio/card_home.mp3",
+  "الجامعة": "audio/card_university.mp3",
+  "عاوز أشرب ميه": "audio/card_water.mp3",
+  "عاوز أكل": "audio/card_food.mp3",
+  "تمام موافق": "audio/card_ok.mp3",
+  "البطاقة الشخصية": "audio/card_id.mp3"
 };
 
 // Vocalization hints so Google TTS pronounces Egyptian phrases more naturally for free text
@@ -757,3 +776,87 @@ if (camSpeakNowBtn) {
     }
   });
 }
+
+// ========================
+// 8. Interactive ESL Quiz
+// ========================
+const QUIZ_ITEMS = [
+  { word: "السلام عليكم", img: "assets/sign_salam.svg" },
+  { word: "مستشفى", img: "assets/sign_hospital.svg" },
+  { word: "صيدلية", img: "assets/sign_pharmacy.svg" },
+  { word: "محتاج مساعدة", img: "assets/sign_help.svg" },
+  { word: "شرطة ونجدة", img: "assets/sign_police.svg" },
+  { word: "البيت", img: "assets/sign_home.svg" },
+  { word: "الجامعة", img: "assets/sign_university.svg" },
+  { word: "عاوز أشرب ميه", img: "assets/sign_water.svg" },
+  { word: "عاوز أكل", img: "assets/sign_food.svg" },
+  { word: "تمام موافق", img: "assets/sign_ok.svg" },
+  { word: "البطاقة الشخصية", img: "assets/sign_id.svg" }
+];
+
+const quizSignImg = document.getElementById("quiz-sign-img");
+const quizOptionsEl = document.getElementById("quiz-options");
+const quizFeedbackEl = document.getElementById("quiz-feedback");
+const quizNextBtn = document.getElementById("quiz-next-btn");
+const quizSpeakBtn = document.getElementById("quiz-speak-btn");
+const quizScoreBadge = document.getElementById("quiz-score-badge");
+
+let quizScore = 0;
+let quizTotal = 0;
+let currentQuizItem = null;
+let quizIndex = 0;
+
+function loadNextQuiz() {
+  if (!quizSignImg || !quizOptionsEl) return;
+  currentQuizItem = QUIZ_ITEMS[quizIndex % QUIZ_ITEMS.length];
+  quizIndex += 1;
+
+  quizSignImg.src = currentQuizItem.img;
+  quizSignImg.alt = currentQuizItem.word;
+  quizFeedbackEl.textContent = "";
+  quizNextBtn.style.display = "none";
+
+  const distractors = QUIZ_ITEMS.filter((item) => item.word !== currentQuizItem.word)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+  const options = [currentQuizItem, ...distractors].sort(() => Math.random() - 0.5);
+
+  quizOptionsEl.innerHTML = "";
+  options.forEach((opt) => {
+    const btn = document.createElement("button");
+    btn.className = "quiz-opt-btn";
+    btn.textContent = opt.word;
+    btn.addEventListener("click", () => {
+      const allBtns = quizOptionsEl.querySelectorAll(".quiz-opt-btn");
+      allBtns.forEach((b) => (b.disabled = true));
+      quizTotal += 1;
+
+      if (opt.word === currentQuizItem.word) {
+        quizScore += 1;
+        btn.classList.add("correct");
+        quizFeedbackEl.textContent = `✅ برافو! الإجابة الصحيحة: "${currentQuizItem.word}"`;
+        quizFeedbackEl.style.color = "var(--green)";
+      } else {
+        btn.classList.add("wrong");
+        allBtns.forEach((b) => {
+          if (b.textContent === currentQuizItem.word) b.classList.add("correct");
+        });
+        quizFeedbackEl.textContent = `❌ الإجابة الصحيحة هي: "${currentQuizItem.word}"`;
+        quizFeedbackEl.style.color = "#FCA5A5";
+      }
+
+      if (quizScoreBadge) quizScoreBadge.textContent = `النتيجة: ${quizScore} / ${quizTotal}`;
+      if (quizNextBtn) quizNextBtn.style.display = "inline-flex";
+      speakArabic(currentQuizItem.word, false);
+    });
+    quizOptionsEl.appendChild(btn);
+  });
+}
+
+if (quizNextBtn) quizNextBtn.addEventListener("click", loadNextQuiz);
+if (quizSpeakBtn) {
+  quizSpeakBtn.addEventListener("click", () => {
+    if (currentQuizItem) speakArabic(currentQuizItem.word, false);
+  });
+}
+loadNextQuiz();

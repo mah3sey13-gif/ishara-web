@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <title>إشارة (Ishara) — مترجم لغة الإشارة المصرية</title>
-  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/style.css?v=9" />
 </head>
 <body>
 
@@ -23,6 +23,7 @@
         <a href="#translator">المترجم الفوري</a>
         <a href="#sign-camera">كاميرا الإشارة</a>
         <a href="#movable-board">صور الإشارة</a>
+        <a href="#esl-quiz">اختبار الإشارة</a>
         <a href="#tts-reply">الرد الصوتي</a>
         <a href="#sos-section" class="nav-sos">🚨 طوارئ SOS</a>
       </nav>
@@ -193,13 +194,66 @@
           <img src="assets/sign_thanks.svg" alt="شكراً جزيلاً" draggable="false" />
           <div class="move-hint">✋ اسحب | 🔊 انقر</div>
         </div>
-        <div class="movable-sign" data-word="محتاج مساعدة" style="top: 255px; right: 130px;">
+        <div class="movable-sign" data-word="محتاج مساعدة" style="top: 230px; right: 24px;">
           <img src="assets/sign_help.svg" alt="محتاج مساعدة" draggable="false" />
           <div class="move-hint">✋ اسحب | 🔊 انقر</div>
         </div>
-        <div class="movable-sign" data-word="شرطة ونجدة" style="top: 255px; right: 345px;">
+        <div class="movable-sign" data-word="شرطة ونجدة" style="top: 230px; right: 235px;">
           <img src="assets/sign_police.svg" alt="شرطة" draggable="false" />
           <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="البيت" style="top: 230px; right: 446px;">
+          <img src="assets/sign_home.svg" alt="البيت" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="الجامعة" style="top: 230px; right: 657px;">
+          <img src="assets/sign_university.svg" alt="الجامعة" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="عاوز أشرب ميه" style="top: 436px; right: 24px;">
+          <img src="assets/sign_water.svg" alt="عاوز أشرب ميه" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="عاوز أكل" style="top: 436px; right: 235px;">
+          <img src="assets/sign_food.svg" alt="عاوز أكل" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="تمام موافق" style="top: 436px; right: 446px;">
+          <img src="assets/sign_ok.svg" alt="تمام موافق" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+        <div class="movable-sign" data-word="البطاقة الشخصية" style="top: 436px; right: 657px;">
+          <img src="assets/sign_id.svg" alt="البطاقة الشخصية" draggable="false" />
+          <div class="move-hint">✋ اسحب | 🔊 انقر</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2.5: Interactive ESL Quiz -->
+  <section id="esl-quiz" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>🎯 اختبار لغة الإشارة المصرية التفاعلي (ESL Quiz)</h2>
+        <p>اختبر معرفتك بلغة الإشارة المصرية: بص على الإشارة واختار معناها الصحيح واسمع نطقها بالمصري.</p>
+      </div>
+
+      <div class="card quiz-card">
+        <div class="quiz-top-bar">
+          <span class="quiz-badge" id="quiz-score-badge">النتيجة: 0 / 0</span>
+          <button id="quiz-speak-btn" class="btn btn-outline btn-sm">🔊 اسمع النطق بالمصري</button>
+        </div>
+
+        <div class="quiz-grid">
+          <div class="quiz-stage">
+            <img id="quiz-sign-img" src="assets/sign_salam.svg" alt="سؤال الإشارة" />
+          </div>
+          <div class="quiz-right">
+            <div class="quiz-question">ما معنى هذه الإشارة في لغة الإشارة المصرية؟</div>
+            <div id="quiz-options" class="quiz-options"></div>
+            <div id="quiz-feedback" class="quiz-feedback"></div>
+            <button id="quiz-next-btn" class="btn btn-primary btn-sm" style="display:none; margin-top:12px;">السؤال التالي ➡️</button>
+          </div>
         </div>
       </div>
     </div>
@@ -306,6 +360,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
