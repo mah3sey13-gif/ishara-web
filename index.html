@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
   <title>إشارة (Ishara) — مترجم لغة الإشارة المصرية</title>
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=6" />
 </head>
 <body>
 
@@ -21,6 +21,7 @@
       </div>
       <nav class="nav-links">
         <a href="#translator">المترجم الفوري</a>
+        <a href="#sign-camera">كاميرا الإشارة</a>
         <a href="#movable-board">صور الإشارة</a>
         <a href="#tts-reply">الرد الصوتي</a>
         <a href="#sos-section" class="nav-sos">🚨 طوارئ SOS</a>
@@ -103,6 +104,59 @@
           <div class="player-controls">
             <button id="play-queue-btn" class="btn btn-primary btn-sm">▶ تشغيل التسلسل</button>
             <button id="slow-mode-btn" class="btn btn-outline btn-sm">🐢 بطيء (0.5x)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1.5: Real-Time AI Sign Camera (MediaPipe Hands) -->
+  <section id="sign-camera" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>📷 المترجم بالكاميرا المباشرة (AI Sign Camera — MediaPipe)</h2>
+        <p>افتح كاميرا اللابتوب أو الموبايل واعمل الإشارة بيدك، وهيتم التعرف على مفاصل اليد (21 نقطة) وترجمتها لنص وصوت مصري فوري.</p>
+      </div>
+
+      <div class="camera-grid">
+        <div class="card camera-stage-card">
+          <div class="card-title">1. الكاميرا وتتبع حركة اليد بالذكاء الاصطناعي</div>
+          <div class="camera-viewport">
+            <video id="camera-video" playsinline muted style="display:none;"></video>
+            <canvas id="camera-canvas" width="640" height="480"></canvas>
+            <div id="camera-placeholder" class="camera-placeholder">
+              <div class="cam-ph-icon">📷</div>
+              <div>اضغط <strong>"تشغيل الكاميرا"</strong> لبدء التعرف على لغة الإشارة</div>
+            </div>
+          </div>
+          <div class="camera-controls">
+            <button id="start-cam-btn" class="btn btn-primary btn-sm">📷 تشغيل الكاميرا</button>
+            <button id="stop-cam-btn" class="btn btn-danger-outline btn-sm" disabled>⏹️ إيقاف</button>
+            <label class="cam-auto-label">
+              <input type="checkbox" id="cam-auto-speak" checked />
+              <span>🔊 نطق تلقائي بالمصري</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card camera-result-card">
+          <div class="card-title">2. الترجمة الفورية ودليل الإشارات</div>
+          <div class="cam-status-box">
+            <div class="muted-sm">الإشارة المكتشفة الآن:</div>
+            <div id="cam-detected-sign" class="cam-detected-text">في انتظار تشغيل الكاميرا...</div>
+            <div class="cam-progress-wrap">
+              <div id="cam-hold-bar" class="cam-hold-bar"></div>
+            </div>
+            <button id="cam-speak-now-btn" class="btn btn-success btn-sm" disabled>🔊 نطق الإشارة الآن</button>
+          </div>
+
+          <div class="gesture-guide">
+            <div class="muted-sm" style="margin-bottom:8px;">الإشارات المدعومة حالياً في الكاميرا (ثبّت يدك ثانية واحدة):</div>
+            <div class="gesture-item"><span>✋ كف مفتوح (5 صوابع)</span><strong>السلام عليكم</strong></div>
+            <div class="gesture-item"><span>☝️ صباع السبابة (1)</span><strong>محتاج مساعدة</strong></div>
+            <div class="gesture-item"><span>✌️ صباعين (علامة النصر)</span><strong>فين أقرب صيدلية؟</strong></div>
+            <div class="gesture-item"><span>🤟 إشارة ILY (إبهام+سبابة+خنصر)</span><strong>شكراً جزيلاً</strong></div>
+            <div class="gesture-item"><span>✊ قبضة مقفولة (طوارئ)</span><strong>محتاج دكتور/مستشفى فوراً!</strong></div>
           </div>
         </div>
       </div>
@@ -250,6 +304,8 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast"></div>
 
-  <script src="js/app.js?v=5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

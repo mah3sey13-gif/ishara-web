@@ -836,8 +836,126 @@ body {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
+/* AI Sign Camera (MediaPipe Hands) */
+.camera-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.camera-viewport {
+  position: relative;
+  background: var(--surface-inner);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+#camera-canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  color: var(--muted);
+  font-size: 14px;
+  gap: 10px;
+}
+
+.cam-ph-icon {
+  font-size: 42px;
+}
+
+.camera-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cam-auto-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--white);
+  cursor: pointer;
+  margin-right: auto;
+}
+
+.cam-status-box {
+  background: var(--surface-inner);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.cam-detected-text {
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--cyan);
+  margin: 8px 0 12px;
+  min-height: 32px;
+}
+
+.cam-progress-wrap {
+  width: 100%;
+  height: 8px;
+  background: var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.cam-hold-bar {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--blue), var(--green));
+  transition: width 0.1s linear;
+}
+
+.gesture-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gesture-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface-inner);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.gesture-item strong {
+  color: var(--cyan);
+  font-size: 12.5px;
+}
+
 @media (max-width: 900px) {
-  .hero-grid, .translator-grid, .tts-layout, .sos-cards-grid {
+  .hero-grid, .translator-grid, .camera-grid, .tts-layout, .sos-cards-grid {
     grid-template-columns: 1fr;
   }
   .sos-panel { flex-direction: column; text-align: center; }
