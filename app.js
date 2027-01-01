@@ -349,19 +349,19 @@ let currentAudio = null;
 
 // Pre-generated real Egyptian Arabic (ar-EG-SalmaNeural) MP3 files for all fixed cards
 const EGYPTIAN_AUDIO_FILES = {
-  "أنا أصم، من فضلك تكلم ببطء": "assets/audio/q1.mp3",
-  "محتاج مساعدة ضروري": "assets/audio/q2.mp3",
-  "فين أقرب صيدلية من هنا؟": "assets/audio/q3.mp3",
-  "شكراً جزيلاً لحضرتك": "assets/audio/q4.mp3",
-  "أنا تعبان وعندي ألم شديد، محتاج دكتور أو مستشفى فوراً!": "assets/audio/sos_hospital.mp3",
-  "من فضلك محتاج الدواء ده، هل يوجد بديل؟": "assets/audio/sos_pharmacy.mp3",
-  "من فضلك عايز أروح العنوان ده، فين أقرب مترو؟": "assets/audio/sos_transport.mp3",
-  "محتاج نجدة شرطة فوراً! ساعدوني": "assets/audio/sos_police.mp3",
-  "السلام عليكم": "assets/audio/card_salam.mp3",
-  "مستشفى": "assets/audio/card_hospital.mp3",
-  "صيدلية": "assets/audio/card_pharmacy.mp3",
-  "محتاج مساعدة": "assets/audio/card_help.mp3",
-  "شرطة ونجدة": "assets/audio/card_police.mp3"
+  "أنا أصم، من فضلك تكلم ببطء": "audio/q1.mp3",
+  "محتاج مساعدة ضروري": "audio/q2.mp3",
+  "فين أقرب صيدلية من هنا؟": "audio/q3.mp3",
+  "شكراً جزيلاً لحضرتك": "audio/q4.mp3",
+  "أنا تعبان وعندي ألم شديد، محتاج دكتور أو مستشفى فوراً!": "audio/sos_hospital.mp3",
+  "من فضلك محتاج الدواء ده، هل يوجد بديل؟": "audio/sos_pharmacy.mp3",
+  "من فضلك عايز أروح العنوان ده، فين أقرب مترو؟": "audio/sos_transport.mp3",
+  "محتاج نجدة شرطة فوراً! ساعدوني": "audio/sos_police.mp3",
+  "السلام عليكم": "audio/card_salam.mp3",
+  "مستشفى": "audio/card_hospital.mp3",
+  "صيدلية": "audio/card_pharmacy.mp3",
+  "محتاج مساعدة": "audio/card_help.mp3",
+  "شرطة ونجدة": "audio/card_police.mp3"
 };
 
 // Vocalization hints so Google TTS pronounces Egyptian phrases more naturally for free text
@@ -547,3 +547,213 @@ document.getElementById("close-sos-modal").addEventListener("click", () => {
 
 // Initialize default phrase on load
 processPhrase("أنا عايز أروح المستشفى دلوقتي", false);
+
+// ========================
+// 7. Real-Time AI Sign Camera (MediaPipe Hands)
+// ========================
+const camVideo = document.getElementById("camera-video");
+const camCanvas = document.getElementById("camera-canvas");
+const camPlaceholder = document.getElementById("camera-placeholder");
+const startCamBtn = document.getElementById("start-cam-btn");
+const stopCamBtn = document.getElementById("stop-cam-btn");
+const camAutoSpeak = document.getElementById("cam-auto-speak");
+const camDetectedSign = document.getElementById("cam-detected-sign");
+const camHoldBar = document.getElementById("cam-hold-bar");
+const camSpeakNowBtn = document.getElementById("cam-speak-now-btn");
+
+let camStream = null;
+let camRunning = false;
+let mpHands = null;
+let lastCandidate = "";
+let stableFrames = 0;
+let lastSpokenPhrase = "";
+let lastSpokenTime = 0;
+const HOLD_FRAMES_REQUIRED = 12;
+
+function classifyHandGesture(lm) {
+  const indexUp = lm[8].y < lm[6].y;
+  const middleUp = lm[12].y < lm[10].y;
+  const ringUp = lm[16].y < lm[14].y;
+  const pinkyUp = lm[20].y < lm[18].y;
+
+  const tipDist = Math.hypot(lm[4].x - lm[17].x, lm[4].y - lm[17].y);
+  const ipDist = Math.hypot(lm[3].x - lm[17].x, lm[3].y - lm[17].y);
+  const thumbUp = tipDist > ipDist * 1.15;
+
+  if (thumbUp && indexUp && middleUp && ringUp && pinkyUp) {
+    return "السلام عليكم";
+  }
+  if (thumbUp && indexUp && !middleUp && !ringUp && pinkyUp) {
+    return "شكراً جزيلاً لحضرتك";
+  }
+  if (indexUp && middleUp && !ringUp && !pinkyUp) {
+    return "فين أقرب صيدلية من هنا؟";
+  }
+  if (indexUp && !middleUp && !ringUp && !pinkyUp) {
+    return "محتاج مساعدة";
+  }
+  if (!thumbUp && !indexUp && !middleUp && !ringUp && !pinkyUp) {
+    return "أنا تعبان وعندي ألم شديد، محتاج دكتور أو مستشفى فوراً!";
+  }
+  return "";
+}
+
+function drawHandSkeleton(ctx, lm, w, h) {
+  if (typeof window.drawConnectors === "function" && typeof window.HAND_CONNECTIONS !== "undefined") {
+    window.drawConnectors(ctx, lm, window.HAND_CONNECTIONS, { color: "#38BDF8", lineWidth: 3 });
+    window.drawLandmarks(ctx, lm, { color: "#10B981", lineWidth: 1, radius: 4 });
+    return;
+  }
+  ctx.fillStyle = "#10B981";
+  for (const pt of lm) {
+    ctx.beginPath();
+    ctx.arc(pt.x * w, pt.y * h, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function onHandResults(results) {
+  if (!camRunning || !camCanvas) return;
+  const ctx = camCanvas.getContext("2d");
+  const w = camCanvas.width;
+  const h = camCanvas.height;
+
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.translate(w, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(results.image, 0, 0, w, h);
+
+  const handsFound = results.multiHandLandmarks && results.multiHandLandmarks.length > 0;
+  if (handsFound) {
+    const lm = results.multiHandLandmarks[0];
+    drawHandSkeleton(ctx, lm, w, h);
+    ctx.restore();
+
+    const gesture = classifyHandGesture(lm);
+    if (gesture) {
+      if (gesture === lastCandidate) {
+        stableFrames = Math.min(HOLD_FRAMES_REQUIRED, stableFrames + 1);
+      } else {
+        lastCandidate = gesture;
+        stableFrames = 1;
+      }
+      const pct = Math.round((stableFrames / HOLD_FRAMES_REQUIRED) * 100);
+      if (camHoldBar) camHoldBar.style.width = `${pct}%`;
+      if (camDetectedSign) camDetectedSign.textContent = gesture;
+      if (camSpeakNowBtn) camSpeakNowBtn.disabled = false;
+
+      if (stableFrames >= HOLD_FRAMES_REQUIRED) {
+        const now = Date.now();
+        if (gesture !== lastSpokenPhrase || now - lastSpokenTime > 3500) {
+          lastSpokenPhrase = gesture;
+          lastSpokenTime = now;
+          if (camAutoSpeak && camAutoSpeak.checked) {
+            speakArabic(gesture, true);
+          } else {
+            addChatBubble("deaf", gesture);
+            showToast(`✋ تم التعرف على: "${gesture}"`);
+          }
+        }
+      }
+    } else {
+      lastCandidate = "";
+      stableFrames = 0;
+      if (camHoldBar) camHoldBar.style.width = "0%";
+      if (camDetectedSign) camDetectedSign.textContent = "حرّك يدك على إحدى الإشارات...";
+    }
+  } else {
+    ctx.restore();
+    lastCandidate = "";
+    stableFrames = 0;
+    if (camHoldBar) camHoldBar.style.width = "0%";
+    if (camDetectedSign) camDetectedSign.textContent = "ارفع يدك أمام الكاميرا...";
+  }
+}
+
+async function processCameraFrame() {
+  if (!camRunning) return;
+  if (camVideo.readyState >= 2 && mpHands) {
+    try {
+      await mpHands.send({ image: camVideo });
+    } catch (_) {
+      // Ignore transient frame errors
+    }
+  }
+  if (camRunning) {
+    requestAnimationFrame(processCameraFrame);
+  }
+}
+
+async function startSignCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast("❌ المتصفح لا يدعم تشغيل الكاميرا هنا");
+    return;
+  }
+  if (typeof window.Hands !== "function") {
+    showToast("⚠️ جاري تحميل موديل الذكاء الاصطناعي، حاول مرة أخرى بعد ثوانٍ");
+    return;
+  }
+
+  try {
+    if (camDetectedSign) camDetectedSign.textContent = "⏳ جاري تشغيل الكاميرا وموديل MediaPipe...";
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+    camVideo.srcObject = camStream;
+    await camVideo.play();
+
+    if (!mpHands) {
+      mpHands = new window.Hands({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      });
+      mpHands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.7,
+        minTrackingConfidence: 0.6
+      });
+      mpHands.onResults(onHandResults);
+    }
+
+    camRunning = true;
+    if (camPlaceholder) camPlaceholder.style.display = "none";
+    if (startCamBtn) startCamBtn.disabled = true;
+    if (stopCamBtn) stopCamBtn.disabled = false;
+    showToast("📷 الكاميرا شغالة! ارفع يدك أمام الكاميرا");
+    requestAnimationFrame(processCameraFrame);
+  } catch (err) {
+    showToast("❌ تعذر فتح الكاميرا — تأكد من السماح بالصلاحية في المتصفح");
+    if (camDetectedSign) camDetectedSign.textContent = "تعذر فتح الكاميرا";
+  }
+}
+
+function stopSignCamera() {
+  camRunning = false;
+  if (camStream) {
+    camStream.getTracks().forEach((t) => t.stop());
+    camStream = null;
+  }
+  if (camVideo) camVideo.srcObject = null;
+  if (camCanvas) {
+    const ctx = camCanvas.getContext("2d");
+    ctx.clearRect(0, 0, camCanvas.width, camCanvas.height);
+  }
+  if (camPlaceholder) camPlaceholder.style.display = "flex";
+  if (startCamBtn) startCamBtn.disabled = false;
+  if (stopCamBtn) stopCamBtn.disabled = true;
+  if (camHoldBar) camHoldBar.style.width = "0%";
+  if (camDetectedSign) camDetectedSign.textContent = "تم إيقاف الكاميرا";
+}
+
+if (startCamBtn) startCamBtn.addEventListener("click", startSignCamera);
+if (stopCamBtn) stopCamBtn.addEventListener("click", stopSignCamera);
+if (camSpeakNowBtn) {
+  camSpeakNowBtn.addEventListener("click", () => {
+    const txt = camDetectedSign ? camDetectedSign.textContent.trim() : "";
+    if (txt && EGYPTIAN_AUDIO_FILES[txt]) {
+      speakArabic(txt, true);
+    }
+  });
+}
